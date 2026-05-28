@@ -1,0 +1,12 @@
+<form class="filter-form" method="get" action="{{ filter_path }}">
+    <label>
+        From
+        <input class="date-input" type="date" name="start_date" value="{{ start_date }}" min="{{ min_date }}" max="{{ max_date }}">
+    </label>
+    <label>
+        To
+        <input class="date-input" type="date" name="end_date" value="{{ end_date }}" min="{{ min_date }}" max="{{ max_date }}">
+    </label>
+    <button class="btn" type="submit">Apply</button>
+    <a class="btn btn-secondary" href="{{ filter_path }}">Clear</a>
+</form>

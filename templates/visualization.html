@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block page_title %}Visualization{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<h2 class="page-heading">Visualization</h2>
+
+<section class="card">
+    <h2>Date filter</h2>
+    <p class="hint">Filter by Order_Date ({{ min_date }} to {{ max_date }})</p>
+    {% set filter_path = "/visualization" %}
+    {% include "partials/date_filter.html" %}
+</section>
+
+<section class="card">
+    <h2>Returns overview</h2>
+    <p class="hint">
+        Order return counts for the selected date range
+        {% if start_date or end_date %}(filtered){% endif %}
+        — {{ returned_count }} returned
+    </p>
+    <div class="chart-wrap">
+        <canvas id="returnsChart"></canvas>
+    </div>
+</section>
+
+<section class="card">
+    <h2>Returned products by category</h2>
+    <p class="hint">
+        Breakdown of returned orders by product category
+        {% if start_date or end_date %}(filtered){% endif %}
+    </p>
+    {% if category_pie_labels %}
+    <div class="chart-grid">
+        <div class="chart-wrap">
+            <canvas id="categoryPieChart"></canvas>
+        </div>
+        <div class="chart-wrap">
+            <canvas id="categoryPriceChart"></canvas>
+        </div>
+    </div>
+    {% else %}
+    <p class="hint">No returned orders in the selected date range.</p>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Weekly returns histogram</h2>
+    <p class="hint">
+        Returned orders per week for the selected date range
+        {% if start_date or end_date %}(filtered){% endif %}
+    </p>
+    {% if weekly_labels %}
+    <div class="chart-wrap chart-wrap-wide">
+        <canvas id="weeklyReturnsChart"></canvas>
+    </div>
+    {% else %}
+    <p class="hint">No orders in the selected date range.</p>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const chartLabels = {{ chart_labels | tojson }};
+    const chartValues = {{ chart_values | tojson }};
+    const categoryPieLabels = {{ category_pie_labels | tojson }};
+    const categoryPieValues = {{ category_pie_values | tojson }};
+    const categoryPriceLabels = {{ category_price_labels | tojson }};
+    const categoryPriceValues = {{ category_price_values | tojson }};
+    const weeklyLabels = {{ weekly_labels | tojson }};
+    const weeklyValues = {{ weekly_values | tojson }};
+
+    const pieColors = [
+        "#2563eb", "#ef4444", "#22c55e", "#f59e0b",
+        "#8b5cf6", "#06b6d4", "#ec4899", "#64748b",
+    ];
+
+    new Chart(document.getElementById("returnsChart"), {
+        type: "bar",
+        data: {
+            labels: chartLabels,
+            datasets: [{
+                label: "Orders",
+                data: chartValues,
+                backgroundColor: ["#ef4444", "#22c55e"],
+                borderRadius: 4,
+            }],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 },
+                    title: { display: true, text: "Count" },
+                },
+            },
+        },
+    });
+
+    if (categoryPieLabels.length) {
+        new Chart(document.getElementById("categoryPieChart"), {
+            type: "pie",
+            data: {
+                labels: categoryPieLabels,
+                datasets: [{
+                    data: categoryPieValues,
+                    backgroundColor: categoryPieLabels.map((_, index) => pieColors[index % pieColors.length]),
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: "bottom" },
+                    title: { display: true, text: "Returned orders by category" },
+                },
+            },
+        });
+
+        new Chart(document.getElementById("categoryPriceChart"), {
+            type: "bar",
+            data: {
+                labels: categoryPriceLabels,
+                datasets: [{
+                    label: "Avg price",
+                    data: categoryPriceValues,
+                    backgroundColor: "#2563eb",
+                    borderRadius: 4,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    title: { display: true, text: "Avg returned product price by category" },
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: "Avg price" },
+                    },
+                },
+            },
+        });
+    }
+
+    if (weeklyLabels.length) {
+        new Chart(document.getElementById("weeklyReturnsChart"), {
+            type: "bar",
+            data: {
+                labels: weeklyLabels,
+                datasets: [{
+                    label: "Returned orders",
+                    data: weeklyValues,
+                    backgroundColor: "#ef4444",
+                    borderRadius: 2,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    title: { display: true, text: "Weekly returned orders" },
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: "Week starting" },
+                        ticks: { maxRotation: 45, minRotation: 45, autoSkip: true, maxTicksLimit: 20 },
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 },
+                        title: { display: true, text: "Returns" },
+                    },
+                },
+            },
+        });
+    }
+</script>
+{% endblock %}

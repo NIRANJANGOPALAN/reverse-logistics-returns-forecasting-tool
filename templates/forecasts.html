@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block page_title %}Forecasts{% endblock %}
+
+{% block content %}
+<h2 class="page-heading">Forecasts</h2>
+
+<section class="card">
+    <h2>Forecast settings</h2>
+    <p class="hint">
+        Train on returned orders between {{ min_date }} and {{ max_date }}.
+        Forecast is daily returned order count.
+    </p>
+
+    <form class="filter-form" method="get" action="/forecasts">
+        <label>
+            From
+            <input class="date-input" type="date" name="start_date" value="{{ start_date }}" min="{{ min_date }}" max="{{ max_date }}" required>
+        </label>
+        <label>
+            To
+            <input class="date-input" type="date" name="end_date" value="{{ end_date }}" min="{{ min_date }}" max="{{ max_date }}" required>
+        </label>
+        <label>
+            Forecast days
+            <input class="date-input forecast-days-input" type="number" name="forecast_days" value="{{ forecast_days }}" min="1" max="365" required>
+        </label>
+        <button class="btn" type="submit">Generate forecast</button>
+        <a class="btn btn-secondary" href="/forecasts">Clear</a>
+    </form>
+</section>
+
+{% if forecast_submitted %}
+<section class="card">
+    <h2>Forecast results</h2>
+
+    {% if forecast_error %}
+    <p class="message error">{{ forecast_error }}</p>
+    {% else %}
+    <p class="hint">
+        Prophet forecast for the next {{ forecast_days }} day(s) after {{ end_date }}
+    </p>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    {% for column in forecast_columns %}
+                    <th>{{ column }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in forecast_rows %}
+                <tr>
+                    {% for cell in row %}
+                    <td>{{ cell }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}
