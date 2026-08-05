@@ -239,6 +239,10 @@
             border-radius: 4px;
             font-size: 0.75rem;
         }
+
+        .message.error code {
+            font-size: 0.7rem;
+        }
     </style>
     {% block extra_head %}{% endblock %}
 </head>
@@ -253,6 +257,9 @@
                 <ul class="nav-list">
                     <li>
                         <a class="nav-link{% if active_page == 'visualization' %} active{% endif %}" href="/visualization">Visualization</a>
+                    </li>
+                    <li>
+                        <a class="nav-link{% if active_page == 'text_3d' %} active{% endif %}" href="/text-3d">3D Text Viewer</a>
                     </li>
                     <li>
                         <a class="nav-link{% if active_page == 'forecasts' %} active{% endif %}" href="/forecasts">Forecasts</a>

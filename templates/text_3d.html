@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+
+{% block page_title %}3D Text Viewer{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<style>
+    .text3d-layout {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 0.75rem;
+        align-items: start;
+    }
+
+    @media (max-width: 960px) {
+        .text3d-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .text3d-chart {
+        height: 720px;
+        border: 1px solid #e2e8f0;
+        border-radius: 4px;
+        background: #fff;
+    }
+
+    .neighbor-panel {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 4px;
+        padding: 0.75rem;
+        max-height: 720px;
+        overflow-y: auto;
+    }
+
+    .neighbor-panel h3 {
+        font-size: 0.85rem;
+        margin-bottom: 0.35rem;
+    }
+
+    .selected-line {
+        font-size: 0.75rem;
+        color: #1e293b;
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 4px;
+        padding: 0.5rem;
+        margin-bottom: 0.75rem;
+        word-break: break-word;
+    }
+
+    .neighbor-list {
+        list-style: none;
+    }
+
+    .neighbor-list li {
+        font-size: 0.72rem;
+        padding: 0.45rem 0;
+        border-bottom: 1px solid #e2e8f0;
+        word-break: break-word;
+    }
+
+    .neighbor-list li:last-child {
+        border-bottom: none;
+    }
+
+    .legend {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        font-size: 0.7rem;
+        margin-top: 0.5rem;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .legend-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .explorer-actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.75rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h2 class="page-heading">3D Text Viewer</h2>
+
+<section class="card">
+    <h2>Upload text file</h2>
+    <p class="hint">Upload a .txt (one text per line) or .json file. Lines are embedded with semantic AI and shown in 3D — click any point to explore similar lines (like <a href="https://projector.tensorflow.org/" target="_blank" rel="noopener">TensorFlow Embedding Projector</a>).</p>
+
+    {% if missing_packages %}
+    <div class="message error">
+        Missing packages: {{ missing_packages | join(', ') }}.
+        Run in your venv: <code>pip install -r requirements.txt</code>
+    </div>
+    {% else %}
+    <p class="hint">Embedding mode: {{ embedding_mode }}</p>
+    {% endif %}
+
+    <form method="post" action="/text-3d" enctype="multipart/form-data" class="filter-form">
+        <input type="file" name="file" accept=".txt,.json" {% if missing_packages %}disabled{% endif %} />
+        <button class="btn" type="submit" {% if missing_packages %}disabled{% endif %}>Upload and visualize</button>
+        {% if viz_data or file_name %}
+        <a class="btn btn-secondary" href="/text-3d">Clear upload</a>
+        {% endif %}
+    </form>
+    {% if file_name %}
+    <p class="hint">Uploaded file: <strong>{{ file_name }}</strong></p>
+    {% endif %}
+    {% if error %}
+    <div class="message error">{{ error }}</div>
+    {% endif %}
+</section>
+
+{% if viz_data %}
+<section class="card">
+    <h2>Embedding explorer</h2>
+    <p class="hint">Click a point in the graph to highlight it and its nearest semantic neighbors.</p>
+
+    <div class="explorer-actions">
+        <button type="button" class="btn btn-secondary" id="clearSelectionBtn">Clear selection</button>
+        <a class="btn btn-secondary" href="/text-3d">Clear upload</a>
+    </div>
+
+    <div class="text3d-layout">
+        <div id="text3dChart" class="text3d-chart"></div>
+        <aside class="neighbor-panel">
+            <h3>Selected line</h3>
+            <div id="selectedLine" class="selected-line">Click a point in the graph.</div>
+            <h3>Nearest neighbors</h3>
+            <ul id="neighborList" class="neighbor-list"></ul>
+        </aside>
+    </div>
+
+    <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#ef4444;"></span> Selected</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span> Similar</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span> Other</span>
+    </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if viz_data %}
+<script>
+    const vizData = {{ viz_data | tojson }};
+    let selectedIndex = null;
+
+    function truncate(text, maxLen = 180) {
+        if (text.length <= maxLen) return text;
+        return text.slice(0, maxLen) + "...";
+    }
+
+    function defaultMarkerSizes() {
+        return vizData.texts.map(() => 4);
+    }
+
+    function defaultMarkerColors() {
+        return vizData.texts.map(() => "#2563eb");
+    }
+
+    function neighborIndexes(index) {
+        return vizData.neighbors[index].map((item) => item.index);
+    }
+
+    function markerSizes(index) {
+        const neighbors = new Set(neighborIndexes(index));
+        return vizData.texts.map((_, i) => {
+            if (i === index) return 11;
+            if (neighbors.has(i)) return 8;
+            return 4;
+        });
+    }
+
+    function markerColors(index) {
+        const neighbors = new Set(neighborIndexes(index));
+        return vizData.texts.map((_, i) => {
+            if (i === index) return "#ef4444";
+            if (neighbors.has(i)) return "#f59e0b";
+            return "#2563eb";
+        });
+    }
+
+    function clearSelectionPanel() {
+        document.getElementById("selectedLine").textContent = "Click a point in the graph.";
+        document.getElementById("neighborList").innerHTML = "";
+    }
+
+    function clearSelection() {
+        selectedIndex = null;
+        Plotly.restyle(
+            "text3dChart",
+            {
+                "marker.size": [defaultMarkerSizes()],
+                "marker.color": [defaultMarkerColors()],
+            },
+            [0]
+        );
+        clearSelectionPanel();
+    }
+
+    function updateNeighborPanel(index) {
+        const selectedText = vizData.texts[index];
+        document.getElementById("selectedLine").innerHTML =
+            `<strong>[${index}]</strong> ${truncate(selectedText, 300)}`;
+
+        const list = document.getElementById("neighborList");
+        list.innerHTML = "";
+        vizData.neighbors[index].forEach((item) => {
+            const li = document.createElement("li");
+            li.innerHTML = `<strong>[${item.index}]</strong> score=${item.score.toFixed(4)}<br>${truncate(item.text)}`;
+            li.style.cursor = "pointer";
+            li.addEventListener("click", () => selectPoint(item.index));
+            list.appendChild(li);
+        });
+    }
+
+    const layout = {
+        title: "Semantic text embeddings — click a point to explore neighbors",
+        height: 700,
+        margin: { l: 0, r: 0, b: 0, t: 40 },
+        scene: {
+            xaxis: { title: "Dim 1" },
+            yaxis: { title: "Dim 2" },
+            zaxis: { title: "Dim 3" },
+        },
+        uirevision: "text3d",
+    };
+
+    const plotConfig = {
+        responsive: true,
+        displayModeBar: true,
+        scrollZoom: true,
+    };
+
+    function buildInitialTrace() {
+        const xs = vizData.coords.map((c) => c[0]);
+        const ys = vizData.coords.map((c) => c[1]);
+        const zs = vizData.coords.map((c) => c[2]);
+
+        return {
+            type: "scatter3d",
+            mode: "markers",
+            x: xs,
+            y: ys,
+            z: zs,
+            text: vizData.texts.map((t, i) => `[${i}] ${t}`),
+            hoverinfo: "text",
+            customdata: vizData.texts.map((_, i) => i),
+            marker: {
+                size: defaultMarkerSizes(),
+                color: defaultMarkerColors(),
+                opacity: 0.92,
+            },
+        };
+    }
+
+    function selectPoint(index) {
+        if (selectedIndex === index) return;
+        selectedIndex = index;
+        Plotly.restyle(
+            "text3dChart",
+            {
+                "marker.size": [markerSizes(index)],
+                "marker.color": [markerColors(index)],
+            },
+            [0]
+        );
+        updateNeighborPanel(index);
+    }
+
+    const chartEl = document.getElementById("text3dChart");
+    Plotly.newPlot(chartEl, [buildInitialTrace()], layout, plotConfig);
+    clearSelectionPanel();
+
+    document.getElementById("clearSelectionBtn").addEventListener("click", clearSelection);
+
+    chartEl.on("plotly_click", (event) => {
+        if (!event.points || !event.points.length) return;
+        const idx = event.points[0].customdata;
+        if (typeof idx === "number") {
+            selectPoint(idx);
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}
