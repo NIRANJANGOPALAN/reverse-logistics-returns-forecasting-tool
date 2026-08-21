@@ -1,4 +1,11 @@
 <form class="filter-form" method="get" action="{{ filter_path }}">
+    {% if column_filter_values %}
+    {% for col, val in column_filter_values.items() %}
+    {% if val %}
+    <input type="hidden" name="{{ col }}" value="{{ val }}">
+    {% endif %}
+    {% endfor %}
+    {% endif %}
     <label>
         From
         <input class="date-input" type="date" name="start_date" value="{{ start_date }}" min="{{ min_date }}" max="{{ max_date }}">

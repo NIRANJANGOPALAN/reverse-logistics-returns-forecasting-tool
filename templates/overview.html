@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block page_title %}Overview{% endblock %}
+
+{% block content %}
+<h2 class="page-heading">Overview — interview demo guide</h2>
+
+<section class="card poc-banner">
+    <strong>POC scope.</strong> This app illustrates a thin slice of the proposed PARC–DSV platform:
+    curated returns data → exploration → returns time-series forecast.
+    Production would add SKU-level classification, forecast competition (Croston/SBA/TSB), returns linkage, and merged inventory control.
+</section>
+
+<section class="card">
+    <h2>Dataset KPIs</h2>
+    <p class="hint">Synthetic e-commerce returns dataset — {{ min_date }} to {{ max_date }}</p>
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <span class="kpi-value">{{ kpi_total_orders }}</span>
+            <span class="kpi-label">Total orders</span>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-value">{{ kpi_returned_orders }}</span>
+            <span class="kpi-label">Returned orders</span>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-value">{{ kpi_return_rate }}%</span>
+            <span class="kpi-label">Return rate</span>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-value">{% if kpi_avg_days_to_return is not none %}{{ kpi_avg_days_to_return }}{% else %}—{% endif %}</span>
+            <span class="kpi-label">Avg days to return</span>
+        </div>
+    </div>
+</section>
+
+<section class="card">
+    <h2>How this POC maps to the PARC–DSV flow</h2>
+    <p class="hint">Suggested 2-minute demo path for the interview</p>
+    <ol class="demo-flow">
+        <li class="demo-step">
+            <div class="demo-step-body">
+                <strong>Layer 2 — Data exploration</strong>
+                <span>Browse filtered order records</span>
+            </div>
+            <a class="btn" href="/data">Data</a>
+        </li>
+        <li class="demo-step">
+            <div class="demo-step-body">
+                <strong>Layer 2 — Pattern insight</strong>
+                <span>Return trends, categories, reasons, weekly volume</span>
+            </div>
+            <a class="btn" href="/visualization">Visualization</a>
+        </li>
+        <li class="demo-step">
+            <div class="demo-step-body">
+                <strong>Layer 3 — Returns forecast (demo slice)</strong>
+                <span>Daily returned-order forecast with confidence band</span>
+            </div>
+            <a class="btn" href="/forecasts">Forecasts</a>
+        </li>
+        <li class="demo-step">
+            <div class="demo-step-body">
+                <strong>Optional — Unstructured ops text</strong>
+                <span>Upload <code>data/logistics_incidents_demo.txt</code> (202 logistics notes)</span>
+            </div>
+            <a class="btn" href="/text-3d">3D Text Viewer</a>
+        </li>
+    </ol>
+</section>
+
+<section class="card">
+    <h2>Architecture alignment (high level)</h2>
+    <div class="arch-align">
+        <div class="arch-row"><span class="arch-pillar">PARC production</span><span class="arch-arrow">→</span><span>Classification → demand FC → returns FC → inventory → reports</span></div>
+        <div class="arch-row"><span class="arch-pillar">This POC</span><span class="arch-arrow">→</span><span>CSV curated data → charts/KPIs → Prophet returns forecast → web UI</span></div>
+    </div>
+    <p class="hint">Full design reference: <code>docs/PARC-DSV-End-to-End-Flow.pdf</code></p>
+</section>
+{% endblock %}

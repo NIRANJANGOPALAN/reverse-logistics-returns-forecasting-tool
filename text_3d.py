@@ -11,7 +11,7 @@ try:
     PLOTLY_AVAILABLE = True
 except ModuleNotFoundError:
     PLOTLY_AVAILABLE = False
-
+ 
 try:
     from sklearn.decomposition import PCA
 

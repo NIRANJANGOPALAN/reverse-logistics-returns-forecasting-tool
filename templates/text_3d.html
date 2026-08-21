@@ -20,9 +20,9 @@
 
     .text3d-chart {
         height: 720px;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #334155;
         border-radius: 4px;
-        background: #fff;
+        background: #000;
     }
 
     .neighbor-panel {
@@ -100,7 +100,8 @@
 
 <section class="card">
     <h2>Upload text file</h2>
-    <p class="hint">Upload a .txt (one text per line) or .json file. Lines are embedded with semantic AI and shown in 3D — click any point to explore similar lines (like <a href="https://projector.tensorflow.org/" target="_blank" rel="noopener">TensorFlow Embedding Projector</a>).</p>
+    <p class="hint">Upload a .txt (one text per line) or .json file. Lines are embedded with semantic AI and shown in 3D — click any point to explore similar lines.</p>
+    <p class="hint"><strong>Demo file:</strong> use <code>data/logistics_incidents_demo.txt</code> (202 logistics exception notes).</p>
 
     {% if missing_packages %}
     <div class="message error">
@@ -128,7 +129,7 @@
 
 {% if viz_data %}
 <section class="card">
-    <h2>Embedding explorer</h2>
+    <h2>Context explorer</h2>
     <p class="hint">Click a point in the graph to highlight it and its nearest semantic neighbors.</p>
 
     <div class="explorer-actions">
@@ -148,7 +149,7 @@
 
     <div class="legend">
         <span class="legend-item"><span class="legend-dot" style="background:#ef4444;"></span> Selected</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span> Similar</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span> Similar (+ lines on click)</span>
         <span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span> Other</span>
     </div>
 </section>
@@ -196,6 +197,60 @@
         });
     }
 
+    function buildConnectionLinesTrace(index) {
+        const [sx, sy, sz] = vizData.coords[index];
+        const xs = [];
+        const ys = [];
+        const zs = [];
+
+        vizData.neighbors[index].forEach((item) => {
+            const [nx, ny, nz] = vizData.coords[item.index];
+            xs.push(sx, nx, null);
+            ys.push(sy, ny, null);
+            zs.push(sz, nz, null);
+        });
+
+        return {
+            type: "scatter3d",
+            mode: "lines",
+            x: xs,
+            y: ys,
+            z: zs,
+            line: {
+                color: "rgba(245, 158, 11, 0.6)",
+                width: 1,
+            },
+            hoverinfo: "skip",
+            showlegend: false,
+        };
+    }
+
+    let linesTraceAdded = false;
+
+    function updateConnectionLines(index) {
+        const lineTrace = buildConnectionLinesTrace(index);
+        if (linesTraceAdded) {
+            Plotly.restyle(
+                "text3dChart",
+                {
+                    x: [lineTrace.x],
+                    y: [lineTrace.y],
+                    z: [lineTrace.z],
+                },
+                [1]
+            );
+        } else {
+            Plotly.addTraces("text3dChart", lineTrace);
+            linesTraceAdded = true;
+        }
+    }
+
+    function removeConnectionLines() {
+        if (!linesTraceAdded) return;
+        Plotly.deleteTraces("text3dChart", 1);
+        linesTraceAdded = false;
+    }
+
     function clearSelectionPanel() {
         document.getElementById("selectedLine").textContent = "Click a point in the graph.";
         document.getElementById("neighborList").innerHTML = "";
@@ -211,6 +266,7 @@
             },
             [0]
         );
+        removeConnectionLines();
         clearSelectionPanel();
     }
 
@@ -230,14 +286,28 @@
         });
     }
 
+    const sceneAxis = (title) => ({
+        title,
+        gridcolor: "#334155",
+        zerolinecolor: "#475569",
+        color: "#94a3b8",
+    });
+
     const layout = {
-        title: "Semantic text embeddings — click a point to explore neighbors",
+        title: {
+            text: "Semantic text embeddings — click a point to explore neighbors",
+            font: { color: "#f1f5f9", size: 14 },
+        },
         height: 700,
         margin: { l: 0, r: 0, b: 0, t: 40 },
+        paper_bgcolor: "#000000",
+        plot_bgcolor: "#000000",
+        font: { color: "#cbd5e1" },
         scene: {
-            xaxis: { title: "Dim 1" },
-            yaxis: { title: "Dim 2" },
-            zaxis: { title: "Dim 3" },
+            bgcolor: "#000000",
+            xaxis: sceneAxis("Dim 1"),
+            yaxis: sceneAxis("Dim 2"),
+            zaxis: sceneAxis("Dim 3"),
         },
         uirevision: "text3d",
     };
@@ -281,6 +351,7 @@
             },
             [0]
         );
+        updateConnectionLines(index);
         updateNeighborPanel(index);
     }
 
@@ -292,7 +363,9 @@
 
     chartEl.on("plotly_click", (event) => {
         if (!event.points || !event.points.length) return;
-        const idx = event.points[0].customdata;
+        const point = event.points[0];
+        if (point.curveNumber !== 0) return;
+        const idx = point.customdata;
         if (typeof idx === "number") {
             selectPoint(idx);
         }

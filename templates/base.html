@@ -243,6 +243,92 @@
         .message.error code {
             font-size: 0.7rem;
         }
+
+        .poc-banner {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            font-size: 0.75rem;
+            line-height: 1.45;
+            color: #1e40af;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .kpi-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        .kpi-value {
+            display: block;
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #2563eb;
+        }
+
+        .kpi-label {
+            display: block;
+            font-size: 0.65rem;
+            color: #64748b;
+            margin-top: 0.25rem;
+        }
+
+        .demo-flow {
+            list-style: none;
+            padding: 0;
+        }
+
+        .demo-step {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.65rem 0;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.75rem;
+        }
+
+        .demo-step:last-child {
+            border-bottom: none;
+        }
+
+        .demo-step-body strong {
+            display: block;
+            margin-bottom: 0.15rem;
+        }
+
+        .demo-step-body span {
+            color: #64748b;
+        }
+
+        .arch-align {
+            font-size: 0.72rem;
+        }
+
+        .arch-row {
+            display: flex;
+            gap: 0.5rem;
+            align-items: baseline;
+            padding: 0.4rem 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .arch-pillar {
+            font-weight: 600;
+            min-width: 7rem;
+            color: #2563eb;
+        }
+
+        .arch-arrow {
+            color: #94a3b8;
+        }
     </style>
     {% block extra_head %}{% endblock %}
 </head>
@@ -255,6 +341,9 @@
             </div>
             <nav>
                 <ul class="nav-list">
+                    <li>
+                        <a class="nav-link{% if active_page == 'overview' %} active{% endif %}" href="/overview">Overview</a>
+                    </li>
                     <li>
                         <a class="nav-link{% if active_page == 'visualization' %} active{% endif %}" href="/visualization">Visualization</a>
                     </li>

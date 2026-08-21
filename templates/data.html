@@ -2,6 +2,41 @@
 
 {% block page_title %}Data{% endblock %}
 
+{% block extra_head %}
+<style>
+    .col-filter-input,
+    .col-filter-select {
+        width: 100%;
+        min-width: 4.5rem;
+        max-width: 7.5rem;
+        font-size: 0.62rem;
+        padding: 0.2rem 0.25rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 3px;
+        box-sizing: border-box;
+    }
+
+    .col-filter-select {
+        background: #fff;
+        cursor: pointer;
+    }
+
+    thead .filter-row th {
+        background: #1e40af;
+        padding: 0.3rem 0.35rem;
+        vertical-align: top;
+    }
+
+    .column-filter-actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.6rem;
+        align-items: center;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <h2 class="page-heading">Data</h2>
 
@@ -16,37 +51,81 @@
     <h2>Dataset</h2>
     <p class="table-meta">
         Showing {{ row_start }}–{{ row_end }} of {{ total_rows }} rows
-        {% if start_date or end_date %}(filtered){% endif %}
+        {% if start_date or end_date or active_column_filters %} (filtered){% endif %}
     </p>
 
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    {% for column in columns %}
-                    <th>{{ column }}</th>
+    <form method="get" action="/data" id="columnFilterForm">
+        {% if start_date %}
+        <input type="hidden" name="start_date" value="{{ start_date }}">
+        {% endif %}
+        {% if end_date %}
+        <input type="hidden" name="end_date" value="{{ end_date }}">
+        {% endif %}
+
+        <div class="column-filter-actions">
+            <button class="btn" type="submit">Apply column filters</button>
+            <a class="btn btn-secondary" href="/data{% if start_date or end_date %}?{% if start_date %}start_date={{ start_date }}{% endif %}{% if start_date and end_date %}&{% endif %}{% if end_date %}end_date={{ end_date }}{% endif %}{% endif %}">Clear column filters</a>
+            {% if active_column_filters %}
+            <span class="hint" style="margin: 0;">{{ active_column_filters|length }} column filter(s) active</span>
+            {% endif %}
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        {% for column in all_columns %}
+                        <th>{{ column }}</th>
+                        {% endfor %}
+                    </tr>
+                    <tr class="filter-row">
+                        {% for column in all_columns %}
+                        <th>
+                            {% if column in select_filter_columns %}
+                            <select
+                                class="col-filter-select"
+                                name="{{ column }}"
+                                aria-label="Filter {{ column }}"
+                            >
+                                <option value="">All</option>
+                                {% for option in column_select_options[column] %}
+                                <option value="{{ option }}"{% if column_filter_values[column] == option %} selected{% endif %}>{{ option }}</option>
+                                {% endfor %}
+                            </select>
+                            {% else %}
+                            <input
+                                class="col-filter-input"
+                                type="text"
+                                name="{{ column }}"
+                                value="{{ column_filter_values[column] }}"
+                                placeholder="Search"
+                                aria-label="Filter {{ column }}"
+                            />
+                            {% endif %}
+                        </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                    <tr>
+                        {% for cell in row %}
+                        <td>{{ cell }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="{{ all_columns|length }}">No data found for the selected filters.</td>
+                    </tr>
                     {% endfor %}
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in rows %}
-                <tr>
-                    {% for cell in row %}
-                    <td>{{ cell }}</td>
-                    {% endfor %}
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="{{ columns|length }}">No data found for the selected date range.</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+                </tbody>
+            </table>
+        </div>
+    </form>
 
     <div class="pagination">
         {% if page > 1 %}
-        <a class="btn" href="/data?page={{ page - 1 }}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}">Previous</a>
+        <a class="btn" href="/data?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page - 1 }}">Previous</a>
         {% else %}
         <span class="btn disabled">Previous</span>
         {% endif %}
@@ -54,7 +133,7 @@
         <span class="page-info">Page {{ page }} of {{ total_pages }}</span>
 
         {% if page < total_pages %}
-        <a class="btn" href="/data?page={{ page + 1 }}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}">Next</a>
+        <a class="btn" href="/data?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page + 1 }}">Next</a>
         {% else %}
         <span class="btn disabled">Next</span>
         {% endif %}

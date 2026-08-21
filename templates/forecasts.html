@@ -2,14 +2,23 @@
 
 {% block page_title %}Forecasts{% endblock %}
 
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
 {% block content %}
 <h2 class="page-heading">Forecasts</h2>
+
+<section class="card poc-banner">
+    <strong>POC note:</strong> Single Prophet model on aggregate daily returns.
+    PARC production runs SKU-level forecast competition (ES, Croston, SBA, TSB) plus returns linkage and inventory control.
+</section>
 
 <section class="card">
     <h2>Forecast settings</h2>
     <p class="hint">
         Train on returned orders between {{ min_date }} and {{ max_date }}.
-        Forecast is daily returned order count.
+        Forecast is daily returned order count (reverse logistics demand signal).
     </p>
 
     <form class="filter-form" method="get" action="/forecasts">
@@ -41,7 +50,11 @@
         Prophet forecast for the next {{ forecast_days }} day(s) after {{ end_date }}
     </p>
 
-    <div class="table-wrap">
+    <div class="chart-wrap chart-wrap-wide">
+        <canvas id="forecastChart"></canvas>
+    </div>
+
+    <div class="table-wrap" style="margin-top: 0.75rem;">
         <table>
             <thead>
                 <tr>
@@ -63,5 +76,87 @@
     </div>
     {% endif %}
 </section>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if forecast_submitted and not forecast_error %}
+<script>
+    const historyLabels = {{ history_labels | tojson }};
+    const historyValues = {{ history_values | tojson }};
+    const forecastLabels = {{ forecast_labels | tojson }};
+    const forecastValues = {{ forecast_values | tojson }};
+    const forecastLower = {{ forecast_lower | tojson }};
+    const forecastUpper = {{ forecast_upper | tojson }};
+
+    const allLabels = historyLabels.concat(forecastLabels);
+    const historyPad = historyLabels.map((_, i) => null);
+    const forecastPad = forecastLabels.map(() => null);
+
+    new Chart(document.getElementById("forecastChart"), {
+        type: "line",
+        data: {
+            labels: allLabels,
+            datasets: [
+                {
+                    label: "Actual returns (train)",
+                    data: historyValues.concat(forecastPad),
+                    borderColor: "#64748b",
+                    backgroundColor: "transparent",
+                    pointRadius: 0,
+                    borderWidth: 2,
+                    tension: 0.2,
+                },
+                {
+                    label: "Forecast",
+                    data: historyPad.concat(forecastValues),
+                    borderColor: "#2563eb",
+                    backgroundColor: "transparent",
+                    pointRadius: 2,
+                    borderWidth: 2,
+                    tension: 0.2,
+                },
+                {
+                    label: "Upper bound",
+                    data: historyPad.concat(forecastUpper),
+                    borderColor: "rgba(37, 99, 235, 0.25)",
+                    backgroundColor: "rgba(37, 99, 235, 0.08)",
+                    fill: "+1",
+                    pointRadius: 0,
+                    borderWidth: 1,
+                    tension: 0.2,
+                },
+                {
+                    label: "Lower bound",
+                    data: historyPad.concat(forecastLower),
+                    borderColor: "rgba(37, 99, 235, 0.25)",
+                    backgroundColor: "transparent",
+                    pointRadius: 0,
+                    borderWidth: 1,
+                    tension: 0.2,
+                },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+                legend: { position: "bottom" },
+                title: { display: true, text: "Daily returned orders — history and forecast" },
+            },
+            scales: {
+                x: {
+                    ticks: { maxRotation: 45, minRotation: 45, autoSkip: true, maxTicksLimit: 18 },
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 },
+                    title: { display: true, text: "Returned orders" },
+                },
+            },
+        },
+    });
+</script>
 {% endif %}
 {% endblock %}

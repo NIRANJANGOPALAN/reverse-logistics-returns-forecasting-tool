@@ -49,6 +49,21 @@
 </section>
 
 <section class="card">
+    <h2>Return reasons (returned orders)</h2>
+    <p class="hint">
+        Top return reasons in the selected range — reverse logistics demand drivers
+        {% if start_date or end_date %}(filtered){% endif %}
+    </p>
+    {% if return_reason_labels %}
+    <div class="chart-wrap chart-wrap-wide">
+        <canvas id="returnReasonChart"></canvas>
+    </div>
+    {% else %}
+    <p class="hint">No returned orders in the selected date range.</p>
+    {% endif %}
+</section>
+
+<section class="card">
     <h2>Weekly returns histogram</h2>
     <p class="hint">
         Returned orders per week for the selected date range
@@ -74,6 +89,8 @@
     const categoryPriceValues = {{ category_price_values | tojson }};
     const weeklyLabels = {{ weekly_labels | tojson }};
     const weeklyValues = {{ weekly_values | tojson }};
+    const returnReasonLabels = {{ return_reason_labels | tojson }};
+    const returnReasonValues = {{ return_reason_values | tojson }};
 
     const pieColors = [
         "#2563eb", "#ef4444", "#22c55e", "#f59e0b",
@@ -147,6 +164,33 @@
                     y: {
                         beginAtZero: true,
                         title: { display: true, text: "Avg price" },
+                    },
+                },
+            },
+        });
+    }
+
+    if (returnReasonLabels.length) {
+        new Chart(document.getElementById("returnReasonChart"), {
+            type: "bar",
+            data: {
+                labels: returnReasonLabels,
+                datasets: [{
+                    label: "Returned orders",
+                    data: returnReasonValues,
+                    backgroundColor: "#f59e0b",
+                    borderRadius: 4,
+                }],
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 },
                     },
                 },
             },
